@@ -16,9 +16,17 @@ The example values are fictional, not recommendations.
 
 ### Scenarios and projection dates
 
-Each visitor starts with a separate, unsaved scenario. Refreshing discards edits;
-sharing the website link does not include them. Export a PDF to share a completed
-scenario. The advisor PDF includes all inputs as well as results.
+The website keeps one scenario per browser profile in local storage. Valid edits
+replace the previous scenario. Wait for the saved timestamp before closing.
+Clearing site data or ending a private session can remove that copy. Other users
+of this profile and scripts on the same origin can access it. On shared devices,
+reset after use. Sharing the link does not include your data.
+
+Choose **Export & restore** to download an advisor or client PDF, **Back up JSON**
+to keep the active inputs, or **Restore JSON** to replace them after confirmation.
+JSON backups work in both dashboards. They contain unencrypted financial details.
+The local and web versions save independently. A disabled spouse is excluded
+from saved scenarios. Invalid edits leave the previous valid save intact.
 
 The example's projection start is fixed at October 8, 2026. Reopening the planner
 does not advance that date. Current age and the initial year follow the stored
@@ -84,9 +92,12 @@ also double-click `Start FRESH.cmd`; the launcher uses `.venv` when it exists.
 On Windows, `py -3` can replace `python` when creating the environment. Quote
 paths containing spaces.
 
-The local dashboard is editable. Refreshing returns to the loaded file, so edits
-are not saved automatically. Reset example restores the loaded inputs. Export
-an advisor PDF to retain edited inputs and results.
+The default local dashboard stores one scenario outside the project in
+`%LOCALAPPDATA%\Fresh\scenario.json` on Windows or `~/.local/share/Fresh/scenario.json`
+when LOCALAPPDATA is unset. Anyone with access to the file or local planner can
+read the inputs. Reset scenario asks before clearing this file. Starting with an
+explicit input file instead opens a temporary session. Back up JSON to keep edits
+from that session without changing the original file or your default save.
 
 ### Load a scenario or change its date
 

@@ -21,6 +21,8 @@ const pdfButtons = [...document.querySelectorAll('.pdf-export')];
 let validVersion = -1;
 let exportingPDF = false;
 function updatePDFButtons() {
+  backup.disabled = exportingPDF || validVersion !== version;
+  files.querySelector('#restore').disabled = exportingPDF;
   pdfButtons.forEach(button => { button.disabled = exportingPDF || validVersion !== version; });
 }
 const reset = document.createElement('button');
@@ -60,7 +62,7 @@ function setField(path, value) {
 function updateIndexationLabels() {
   aside.querySelectorAll('.indexation-edit').forEach(editor => {
     const input = editor.querySelector('[data-input]');
-    editor.querySelector('summary').textContent = input.value !== '' && Number(input.value) !== 0
+    editor.querySelector('summary').textContent = input.value !== ''
       ? `Edit indexation · ${input.value}%/year` : 'Edit indexation';
   });
 }
@@ -138,6 +140,7 @@ aside.addEventListener('input', event => {
     if (note) note.textContent = 'OAS starts at age ' + (65 + Number(value)) + '. Start-year payments are prorated by birthday.';
   }
   invalidate();
+  scheduleSave();
 });
 document.getElementById('include-spouse').addEventListener('click', () => {
   if (state.spouse) { spouseDraft = structuredClone(state.spouse); state.spouse = null; }
@@ -145,11 +148,111 @@ document.getElementById('include-spouse').addEventListener('click', () => {
   fillFields();
   if (state.spouse) document.querySelector('[data-person-tab="spouse"]').click();
   invalidate();
+  scheduleSave();
 });
-reset.addEventListener('click', () => {
-  state = structuredClone(initial); spouseDraft = state.spouse && structuredClone(state.spouse);
-  fillFields(); document.querySelector('[data-person-tab="client"]').click(); invalidate();
+const actions = document.querySelector('.action-row');
+const note = document.querySelector('.actions-note');
+const files = document.createElement('details');
+files.className = 'file-menu';
+files.innerHTML = '<summary class="button button-primary">Export & restore ▾</summary><div><button id="backup">Back up JSON</button><button id="restore">Restore JSON</button><input type="file" accept=".json" hidden></div>';
+aside.id = 'inputs';
+actions.insertAdjacentHTML('afterbegin', '<a class="edit-jump" href="#inputs">Edit inputs</a>');
+actions.append(files);
+files.lastElementChild.prepend(...pdfButtons);
+const backup = files.querySelector('#backup');
+const picker = files.querySelector('input');
+files.addEventListener('click', e => {
+  if (e.target.closest('button')) files.open = false;
 });
+document.addEventListener('click', e => {
+  if (!files.contains(e.target)) files.open = false;
+});
+backup.onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], {type:'application/json'}));
+  link.download = 'fresh-scenario.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+};
+
+let revision;
+let temporary = false;
+let pending = Promise.resolve();
+let saveTimer;
+let dirty = false;
+async function scenarioRequest(action, inputs, keepalive = false) {
+  const response = await fetch('/api/scenario', {method:'POST', keepalive,
+    headers:{'Content-Type':'application/json'}, body:JSON.stringify({action, revision, inputs})});
+  const result = await response.json();
+  if (!response.ok) {
+    const message = result.error.startsWith('Invalid inputs:') ? 'Correct the highlighted fields.' : result.error;
+    throw new Error(message);
+  }
+  revision = result.revision;
+  temporary = result.temporary;
+  note.textContent = temporary ? 'Temporary session · Back up JSON to keep edits.' :
+    result.time ? 'Saved on this computer · ' + new Date(result.time * 1000).toLocaleString() :
+    'Fictional example · Valid edits save on this computer.';
+  return result.inputs;
+}
+function scheduleSave() {
+  if (temporary || revision === undefined) return;
+  note.textContent = 'Saving…';
+  dirty = true;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 300);
+}
+function flushSave() {
+  clearTimeout(saveTimer);
+  if (!dirty || temporary || revision === undefined) return;
+  dirty = false;
+  const snapshot = structuredClone(state);
+  pending = pending.then(() => scenarioRequest('save', snapshot, true)).catch(error => {
+    note.textContent = 'Not saved · ' + error.message;
+  });
+}
+window.addEventListener('pagehide', flushSave);
+function applyScenario(inputs) {
+  state = structuredClone(inputs);
+  spouseDraft = state.spouse && structuredClone(state.spouse);
+  fillFields();
+  document.querySelector('[data-person-tab="client"]').click();
+  invalidate();
+}
+async function replaceScenario(inputs) {
+  if (!confirm(inputs ? 'Replace the current scenario with this backup?' : 'Clear saved edits and restore the starting scenario?')) return;
+  aside.inert = actions.inert = true;
+  try {
+    flushSave();
+    await pending;
+    if (inputs) {
+      const response = await fetch('/api/project', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(inputs)});
+      if (!response.ok) throw new Error('Invalid scenario backup.');
+      inputs = (await response.json()).projection.inputs;
+    }
+    if (!temporary) await scenarioRequest(inputs ? 'save' : 'reset', inputs);
+    applyScenario(inputs || initial);
+  } catch (error) {
+    note.textContent = 'Scenario unchanged · ' + error.message;
+  } finally {
+    aside.inert = actions.inert = false;
+  }
+}
+reset.onclick = () => replaceScenario(null);
+files.querySelector('#restore').onclick = () => picker.click();
+picker.onchange = async () => {
+  const file = picker.files[0];
+  picker.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 50000) throw new Error();
+    const data = JSON.parse(await file.text());
+    if (!data?.client) throw new Error();
+    await replaceScenario(data);
+  } catch {
+    note.textContent = 'Invalid backup · Choose a Fresh scenario JSON file.';
+  }
+};
 async function recalculate() {
   const requestedVersion = version;
   controller = new AbortController();
@@ -212,5 +315,8 @@ pdfButtons.forEach(button => button.addEventListener('click', async () => {
     exportingPDF = false; reset.disabled = false; aside.inert = false; updatePDFButtons();
   }
 }));
-fillFields();
-invalidate();
+aside.inert = actions.inert = true;
+scenarioRequest('load').then(inputs => applyScenario(inputs || initial)).catch(() => {
+  note.textContent = 'Cannot load saved scenario. Autosave paused. Check your file before reloading.';
+  applyScenario(initial);
+}).finally(() => { aside.inert = actions.inert = false; });

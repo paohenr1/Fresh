@@ -5,6 +5,7 @@ from datetime import date
 from http.client import HTTPConnection
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import threading
 import unittest
 
@@ -18,7 +19,9 @@ class InteractivePlannerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.inputs = json.loads((Path(__file__).parents[1] / 'examples/fictional.json').read_text())
-        cls.server = create_server(cls.inputs, 0)
+        cls.temp = TemporaryDirectory()
+        cls.save_path = Path(cls.temp.name) / "scenario.json"
+        cls.server = create_server(cls.inputs, 0, cls.save_path)
         cls.worker = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.worker.start()
 
@@ -27,6 +30,7 @@ class InteractivePlannerTests(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
         cls.worker.join()
+        cls.temp.cleanup()
 
     def request(self, data=None, origin=None, path='/api/project', binary=False):
         connection = HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)
@@ -44,6 +48,27 @@ class InteractivePlannerTests(unittest.TestCase):
         status = response.status
         connection.close()
         return status, body
+
+    def test_saved_scenario_requires_valid_inputs_and_current_revision(self):
+        origin = f'http://127.0.0.1:{self.server.server_port}'
+
+        def send(action, **fields):
+            status, body = self.request(dict(action=action, **fields), origin, '/api/scenario')
+            return status, json.loads(body)
+
+        self.assertEqual(self.request({'action': 'load'}, path='/api/scenario')[0], 403)
+        self.assertEqual(send('load'), (200, {'revision': None}))
+        data = deepcopy(self.inputs)
+        data['client']['income'] = 84231
+        status, saved = send('save', revision=None, inputs=data)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(self.save_path.read_text()), data)
+        data['client']['income'] = -1
+        self.assertEqual(send('save', revision=saved['revision'], inputs=data)[0], 400)
+        self.assertEqual(send('reset', revision=None)[0], 400)
+        self.assertEqual(send('load')[1]['inputs']['client']['income'], 84231)
+        self.assertEqual(send('reset', revision=saved['revision'])[0], 200)
+        self.assertFalse(self.save_path.exists())
 
     def test_initial_page_exposes_editable_rates_and_balances(self):
         status, html = self.request()

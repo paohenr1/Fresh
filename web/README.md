@@ -1,8 +1,8 @@
 # FRESH browser planner
 
 This is the shareable GitHub Pages version of the Python planner in the parent
-folder. Calculation and PDF code run on the visitor's device. No financial
-inputs are saved or sent to a backend.
+folder. Calculation and PDF code run on the visitor's device. One scenario saves in
+local browser storage. No financial inputs are sent to a backend.
 
 From the repository root:
 

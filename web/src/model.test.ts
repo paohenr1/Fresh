@@ -1,3 +1,5 @@
+import { backup, restore } from "./scenario";
+import pythonExample from "../../examples/fictional.json";
 import { describe, expect, it } from "vitest";
 import {
   ACCOUNTS,
@@ -376,5 +378,19 @@ describe("verdicts and validation", () => {
     s.client.dob = "1981-06-15";
     s.client.retirementAge = 45;
     expect(project(s, NOW).rows[0].ages[0]).toBe(45);
+  });
+});
+
+describe("Portable scenarios", () => {
+  it("reads Python inputs and exports the same fields for either household size", () => {
+    expect(restore(JSON.stringify(pythonExample))).toEqual(defaultScenario());
+    expect(JSON.parse(backup(defaultScenario()))).toEqual(pythonExample);
+    const single = {...pythonExample, spouse: null};
+    const restored = restore(JSON.stringify(single));
+    expect(restored.hasSpouse).toBe(false);
+    expect(JSON.parse(backup(restored))).toEqual(single);
+  });
+  it("rejects invalid financial inputs before replacing a scenario", () => {
+    expect(() => restore(JSON.stringify({...pythonExample, inflation_percent: -110}))).toThrow();
   });
 });

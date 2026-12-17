@@ -1,4 +1,5 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { backup, loadScenario, restore, savedNote, storageKey } from "./scenario";
+import { useEffect, useRef, useId, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowDown,
   Check,
@@ -137,7 +138,13 @@ const ORDERS: AccountType[][] = [
 ];
 
 export default function App() {
-  const [scenario, setScenario] = useState<Scenario>(() => defaultScenario());
+  const [initial] = useState(loadScenario);
+  const [scenario, setScenario] = useState(initial.scenario);
+  const [note, setNote] = useState(initial.note);
+  const stored = useRef(initial.stored);
+  const baseline = useRef(initial.scenario);
+  const picker = useRef<HTMLInputElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
   const [personKey, setPersonKey] = useState<"client" | "spouse">("client");
   const [tableOpen, setTableOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -209,8 +216,62 @@ export default function App() {
     setScenario((s) => ({ ...s, hasSpouse: !s.hasSpouse }));
     if (scenario.hasSpouse) setPersonKey("client");
   };
+  useEffect(() => {
+    if (scenario === baseline.current || stored.current === undefined) return;
+    if (!projection) {
+      setNote("Invalid edits not saved. Correct the highlighted fields.");
+      return;
+    }
+    try {
+      if (stored.current !== localStorage.getItem(storageKey)) {
+        setNote("Changed in another tab. Back up edits and reload.");
+        return;
+      }
+      const time = Date.now();
+      const record = JSON.stringify({time, inputs: backup(scenario)});
+      localStorage.setItem(storageKey, record);
+      stored.current = record;
+      setNote(savedNote(time));
+    } catch {
+      setNote("Unable to save in this browser. Back up JSON to keep edits.");
+    }
+  }, [scenario, projection]);
+
+  const saveBackup = () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([backup(scenario)], {type: "application/json"}));
+    link.download = "fresh-scenario.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  };
+  const importBackup = async (file: File) => {
+    try {
+      if (file.size > 50000) throw new Error();
+      const next = restore(await file.text());
+      if (!confirm("Replace the current scenario with this backup?")) return;
+      setPersonKey("client");
+      setScenario(next);
+      setExportError("");
+    } catch {
+      setExportError("Invalid Fresh backup. Your scenario is unchanged.");
+    }
+  };
   const reset = () => {
-    setScenario(defaultScenario());
+    if (!confirm("Clear the saved scenario in this browser and restore the fictional example?")) return;
+    try {
+      if (stored.current !== undefined && stored.current !== localStorage.getItem(storageKey)) {
+        setNote("Changed in another tab. Reload before resetting.");
+        return;
+      }
+      localStorage.removeItem(storageKey);
+      stored.current = null;
+    } catch {
+      setExportError("Unable to clear browser storage.");
+      return;
+    }
+    baseline.current = defaultScenario();
+    setScenario(baseline.current);
+    setNote("Fictional example · Valid edits save in this browser.");
     setPersonKey("client");
     setExportError("");
   };
@@ -249,23 +310,14 @@ export default function App() {
       <main className="page-shell">
         <section className="hero">
           <div>
-            <p className="eyebrow">
-              <span /> A clearer tomorrow starts here
-            </p>
-            <h1>
-              Your future, <em>in perspective.</em>
-            </h1>
-            <p className="hero-copy">
-              Turn today’s savings into a picture of tomorrow.
-              <br className="desktop-break" /> Explore your retirement, one
-              simple scenario at a time.
-            </p>
+            <h1>Your future, <em>in perspective.</em></h1>
           </div>
           <div className="hero-actions">
             <span className="live-note">
               <span /> Updates as you go
             </span>
             <div className="action-row">
+              <a className="edit-jump" href="#inputs">Edit inputs</a>
               <button
                 className="button button-subtle"
                 onClick={reset}
@@ -274,26 +326,38 @@ export default function App() {
                 <RotateCcw size={15} />
                 Reset example
               </button>
-              <button
-                className="button button-primary"
-                onClick={() => download("advisor")}
-                disabled={!projection || exporting}
-              >
-                <Download size={16} />
-                {exporting ? "Preparing PDF…" : "Export advisor PDF"}
-              </button>
-              <button
-                className="button button-primary"
-                onClick={() => download("client")}
-                disabled={!projection || exporting}
-              >
-                <Download size={16} />
-                Export client PDF
-              </button>
+              <details className="file-menu" ref={menu}
+                onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}>
+                <summary className="button button-primary">Export &amp; restore ▾</summary>
+                <div onClick={() => { if (menu.current) menu.current.open = false; }}>
+                  <button
+                    className="button button-primary"
+                    onClick={() => download("advisor")}
+                    disabled={!projection || exporting}
+                  >
+                    <Download size={16} />
+                    {exporting ? "Preparing PDF…" : "Export advisor PDF"}
+                  </button>
+                  <button
+                    className="button button-primary"
+                    onClick={() => download("client")}
+                    disabled={!projection || exporting}
+                  >
+                    <Download size={16} />
+                    Export client PDF
+                  </button>
+                  <button disabled={!projection || exporting} onClick={saveBackup}>Back up JSON</button>
+                  <button disabled={exporting} onClick={() => picker.current?.click()}>Restore JSON</button>
+                </div>
+              </details>
+              <input hidden type="file" ref={picker} accept=".json" aria-label="Scenario backup"
+                onChange={e => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void importBackup(file);
+                }} />
             </div>
-            <span className="actions-note">
-              Starts with a fictional example. Edits are not saved automatically. Export the advisor PDF to keep a record.
-            </span>
+            <span className="actions-note" role="status">{note}</span>
           </div>
         </section>
         {exportError && (
@@ -302,7 +366,7 @@ export default function App() {
           </div>
         )}
         <div className="planner-layout">
-          <aside
+          <aside id="inputs"
             className="inputs-column"
             aria-label="Scenario inputs"
             inert={exporting}
@@ -440,7 +504,7 @@ export default function App() {
                               Edit indexation
                               {Number.isFinite(
                                 person.accounts[type].indexationPercent,
-                              ) && person.accounts[type].indexationPercent !== 0
+                              )
                                 ? ` · ${person.accounts[type].indexationPercent}%/year`
                                 : ""}
                             </summary>
@@ -492,8 +556,7 @@ export default function App() {
               >
                 <summary>
                   Edit indexation
-                  {Number.isFinite(person.pensionIndexationPercent) &&
-                  person.pensionIndexationPercent !== 0
+                  {Number.isFinite(person.pensionIndexationPercent)
                     ? ` · ${person.pensionIndexationPercent}%/year`
                     : ""}
                 </summary>
@@ -618,7 +681,7 @@ export default function App() {
               <ShieldCheck size={18} />
               <p>
                 <strong>Your numbers stay yours.</strong> Everything runs in
-                your browser. Nothing is stored or sent.
+                your browser. Anyone using this browser profile can reopen saved inputs. Reset to clear them.
               </p>
             </div>
           </aside>
@@ -667,24 +730,17 @@ export default function App() {
                     </p>
                     <h2>
                       {projection.firstShortfall
-                        ? "A gap worth planning for."
-                        : "Room to look ahead."}
+                        ? `First shortfall in ${projection.firstShortfall.year}`
+                        : `All ${projection.retirementYearsCount} retirement years covered`}
                     </h2>
                     <p>
                       {projection.firstShortfall ? (
                         <>
-                          Your first unfunded year is{" "}
-                          <strong>{projection.firstShortfall.year}</strong>,
-                          with a gap of{" "}
-                          {currency(projection.firstShortfall.shortage)}.
+                          Projected gap of {currency(projection.firstShortfall.shortage)} in that year.
                         </>
                       ) : (
                         <>
-                          Your savings and income cover all{" "}
-                          <strong>
-                            {projection.retirementYearsCount} retirement years
-                          </strong>{" "}
-                          in this illustration.
+                          Projected balance at plan end: {currency(projection.finalBalance)} before tax.
                         </>
                       )}
                     </p>
