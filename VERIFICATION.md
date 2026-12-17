@@ -15,10 +15,14 @@ install browser dependencies from the repository root:
 npm ci --prefix web
 ```
 
-Run the following on Windows:
+For the original-model comparison, start from a clean Git checkout with full
+history and no existing `original_fresh/` directory. Restore the archived files
+as untracked files before running the checks on Windows. The Python workflow
+performs this step automatically.
 
 ```text
 .venv\Scripts\python.exe -m unittest discover -s tests -v
+git restore --source=8b7d9e7396444771433cdf777f00a83ec012bbed --worktree -- original_fresh
 .venv\Scripts\python.exe tests/verify_original.py
 .venv\Scripts\python.exe tests/verify_browser.py
 npm test --prefix web
@@ -43,12 +47,12 @@ in ignored `output/`, `tmp/`, `web/test-results/` and `web/playwright-report/`.
 Each account satisfies, apart from floating-point roundoff:
 
 ```text
-closing = opening + contribution + saved retirement-income surplus − withdrawal + investment return
+closing = opening + contribution + saved retirement-income surplus âˆ’ withdrawal + investment return
 retirement funding gap = investment draw + raw unmet spending
 ```
 
 Only Cash receives saved surplus. It is derived as
-`max(0, employment + pension + CPP + OAS − target)` in retirement years and is
+`max(0, employment + pension + CPP + OAS âˆ’ target)` in retirement years and is
 zero before either person retires. Contribution fields contain only entered
 contributions; saved surplus has no separate annual output column.
 
@@ -59,7 +63,7 @@ account balance or asset overdraft is allowed.
 ### Reporting units and precision
 
 CSV and JSON suffixes `_nominal_cad` and `_today_cad` identify units. Today's
-values use the opening year's purchasing power and exponent `year − start_year`
+values use the opening year's purchasing power and exponent `year âˆ’ start_year`
 for all amounts in a row, including closing balances. This year-labelled
 convention does not apply an extra year's inflation to December 31 balances.
 
@@ -112,6 +116,3 @@ original-source comparisons and the JavaScript syntax check on pull requests.
 The [Pages workflow](.github/workflows/pages.yml) runs browser/Python comparisons,
 browser tests and the production build before publishing pushes to `main`.
 A passing Python workflow alone does not establish that browser tests ran.
-
-See [historical verification](docs/verification-history.md) for earlier records,
-coverage details and the distinction between past and current report layouts.

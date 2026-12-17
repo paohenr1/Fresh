@@ -128,7 +128,7 @@ spending and survivor needs may differ from the fixed income-replacement target.
 The local Python planner has editable inputs, area graphs and separate
 client/advisor PDF reports. CSV/JSON files are generated through `main.py`.
 The standalone HTML is a saved snapshot.
-The original React application remains available in `original_fresh/` for reference.
+[Source provenance](provenance.md) identifies the archived React application.
 Future financial enhancements should be specified and tested separately so they
 do not quietly change FRESH's assumptions.
 

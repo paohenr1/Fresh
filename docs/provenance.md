@@ -5,7 +5,7 @@ Both are compared with a preserved earlier TypeScript implementation.
 
 ## Preserved reference
 
-The files in `original_fresh/` come from
+The [archived reference](https://github.com/paohenr1/Fresh/tree/8b7d9e7396444771433cdf777f00a83ec012bbed/original_fresh) comes from
 [commit a062357](https://github.com/paohenr1/Fresh/tree/a0623571bd85c0c75c284efe4ba4dee550db8d9b).
 [SOURCE.json](../SOURCE.json) records the full commit identifier and SHA-256
 hashes of the reference calculation, tests, interface and documentation files.
@@ -32,12 +32,5 @@ that require numeric contribution rates or surplus saving; it does not edit
 the preserved files. Agreement with that extended reference is distinguished
 from agreement with the original unchanged model. See
 [verification](../VERIFICATION.md) for commands, coverage and limitations.
-
-## Historical records
-
-[Historical verification](verification-history.md) records earlier test results
-and interface changes. Dates and report layouts in those records belong to the
-versions tested; they are not results from a new run or a specification for the
-current interface.
 
 [Back to the README](../README.md).

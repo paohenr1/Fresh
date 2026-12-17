@@ -6,7 +6,7 @@ assumptions, start with the [model guide](docs/model.md).
 
 The baseline is FRESH commit `a0623571bd85c0c75c284efe4ba4dee550db8d9b`.
 Its calculation, model tests, interface, charts, PDF code, README and specification
-were reviewed. The unchanged files are retained in `original_fresh/`; see
+were reviewed. Git history preserves the unchanged files. See
 [source provenance](docs/provenance.md) for the source manifest and archival scope.
 
 ## Baseline calculation

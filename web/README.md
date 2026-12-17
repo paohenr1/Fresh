@@ -42,5 +42,4 @@ on Windows; CI installs Playwright Chromium on Linux.
 Publishing uses the root Pages workflow and its `/Fresh/` base path. It checks
 browser/Python agreement before uploading the built static files. Keep the
 Python engine and browser engine together when changing formulas; neither
-language version automatically updates the other. The reference copy in
-`original_fresh/` is immutable and is not the deployed website.
+language version automatically updates the other.

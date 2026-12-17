@@ -77,7 +77,6 @@ export contents.
 
 ## Source provenance
 
-The active browser application is in `web/`. The immutable `original_fresh/`
-directory is a historical comparison fixture, not the deployed application or
-current setup guide. See [source provenance](docs/provenance.md) for the pinned
-reference, implementation differences and historical verification records.
+The active browser application is in `web/`. The Python verification workflow
+retrieves the reference model from Git history. See [source provenance](docs/provenance.md)
+for the pinned source and implementation differences.
