@@ -1,5 +1,16 @@
-import {test,expect} from '@playwright/test';
-import path from 'node:path';
+import {test,expect, type Download} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+
+async function verifyPDF(download: Download) {
+  expect(await download.failure()).toBeNull();
+  // Windows may briefly lock a completed download while it is being scanned.
+  const file = await download.path();
+  await expect(async () => {
+    const bytes = await readFile(file);
+    expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(bytes.subarray(-16).toString().trimEnd()).toMatch(/%%EOF$/);
+  }).toPass({timeout: 5000});
+}
 
 test('dashboard edits, hidden indexation, nominal dollars and invalid inputs',async({page})=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
@@ -45,8 +56,7 @@ test('both PDF exports use current indexed inputs in nominal CAD',async({page})=
     const promise=page.waitForEvent('download');
     await page.getByRole('button',{name:`Export ${kind} PDF`}).click();
     const download=await promise;
-    expect(await download.failure()).toBeNull();
-    await download.saveAs(path.resolve(`../output/pdf/fresh-browser-${kind}.pdf`));
+    await verifyPDF(download);
   }
 });
 
@@ -61,8 +71,7 @@ test('long retirement tables export with continuation pages',async({page})=>{
   const promise=page.waitForEvent('download');
   await page.getByRole('button',{name:'Export advisor PDF'}).click();
   const download=await promise;
-  expect(await download.failure()).toBeNull();
-  await download.saveAs(path.resolve('../tmp/pdfs/fresh-browser-long-advisor.pdf'));
+  await verifyPDF(download);
 });
 
 test('retirement surplus enters Cash before growth without adding columns',async({page})=>{
@@ -88,5 +97,10 @@ test('date editors retain exact dates and narrow layouts remain usable',async({p
   await expect(page.getByRole('button',{name:'Export advisor PDF'})).toBeEnabled();
   await expect(page.locator('svg[data-chart="balance"] polygon').nth(1)).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await page.getByRole('button',{name:/Your year-by-year projection/}).click();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await page.getByLabel('Client Current income',{exact:true}).fill('-1');
+  await expect(page.getByLabel('Client Current income',{exact:true})).toHaveAccessibleDescription('Enter $0 or more.');
+  await page.getByRole('button',{name:'Reset example'}).click();
   await page.screenshot({path:'../tmp/browser-mobile.png',fullPage:true});
 });

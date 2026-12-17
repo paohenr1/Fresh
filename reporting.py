@@ -206,6 +206,7 @@ def _sidebar(scenario: Scenario, as_of: date, interactive: bool = False) -> str:
         name = names[label]
         shared = name in ("before_return_percent", "retirement_return_percent", "inflation_percent", "withdrawal_order", "as_of")
         path = name if shared else f'{key}.accounts.{account_name}.{name}' if name in ("balance", "contribution", "indexation_percent") else f'{key}.{name}'
+        accessible = f"{key.title()} {account_name} {label.lower()}" if ".accounts." in path else label
         kind = "date" if name in ("dob", "plan_end", "as_of") else "number"
         attrs = f'data-input="{path}" type="{kind}" step="any" required' if interactive else 'readonly'
         if name == "withdrawal_order" and interactive:
@@ -213,7 +214,7 @@ def _sidebar(scenario: Scenario, as_of: date, interactive: bool = False) -> str:
             options = ''.join(f'<option value="{",".join(order)}" {"selected" if " → ".join(order) == value else ""}>{" → ".join(order)}</option>' for order in permutations(ACCOUNTS))
             return f'<label class="select-field">{label}<select data-input="withdrawal_order">{options}</select></label>'
         return (f'<div class="field"><label>{escape(label)}<span class="input-wrap">'
-                f'<span>{prefix}</span><input {attrs} value="{escape(str(value), quote=True)}" aria-label="{escape(label, quote=True)}">'
+                f'<span>{prefix}</span><input {attrs} value="{escape(str(value), quote=True)}" aria-label="{escape(accessible, quote=True)}">'
                 f'<span>{suffix}</span></span></label></div>')
 
     def pair(first: str, second: str) -> str:
@@ -229,9 +230,9 @@ def _sidebar(scenario: Scenario, as_of: date, interactive: bool = False) -> str:
 
     def age_field(label: str, birthday: date, on: date, name: str, date_label: str, value: date) -> str:
         age = age_on_date(birthday, on)
-        editor = (f'<details class="date-edit"><summary>Edit date</summary>{field(date_label, value)}</details>' if interactive else '')
+        editor = (f'<details class="date-edit"><summary>Edit {date_label.lower()}</summary>{field(date_label, value)}</details>' if interactive else '')
         return (f'<div class="field"><label>{label}<span class="input-wrap"><input readonly aria-readonly="true" '
-                f'data-age="{key}.{name}" value="{age}" aria-label="{label}" title="Calculated from the exact date; use Edit date."></span></label>{editor}</div>')
+                f'data-age="{key}.{name}" value="{age}" aria-label="{label}" title="Calculated from the exact date; use Edit {date_label.lower()}."></span></label>{editor}</div>')
 
     def card(number: str, title: str, subtitle: str, body: str, opened: bool = True) -> str:
         return (f'<section class="input-card {"is-open" if opened else ""}"><button class="card-toggle" '
@@ -331,6 +332,7 @@ def summary_card_data(projection: Projection, scenario: Scenario) -> list[tuple[
 
 def render_html(projection: Projection, scenario: Scenario, live_inputs: dict | None = None) -> str:
     """Embed the original FRESH styles with Python-generated values and area graphs."""
+    import json
     from string import Template
 
     metrics = summary_card_data(projection, scenario)
@@ -364,6 +366,9 @@ def render_html(projection: Projection, scenario: Scenario, live_inputs: dict | 
         balance_chart=_chart(projection, scenario, "balance"), income_chart=_chart(projection, scenario, "income"),
         nominal_table=_annual_html(projection, scenario, "nominal_cad"), real_table=_annual_html(projection, scenario, "today_cad"),
         base_year=projection.start_year,
+        actions_note=("PDF export is available in the editable planner." if live_inputs is None else
+                      ("Starts with a fictional example. " if live_inputs == json.loads((root / "examples/fictional.json").read_text(encoding="utf-8")) else "Loaded scenario. ")
+                      + "Edits are not saved automatically. Export the advisor PDF to keep a record."),
         live_script=_live_script(live_inputs),
     )
     return html

@@ -24,7 +24,7 @@ function updatePDFButtons() {
   pdfButtons.forEach(button => { button.disabled = exportingPDF || validVersion !== version; });
 }
 const reset = document.createElement('button');
-reset.className = 'button button-subtle'; reset.textContent = 'Reset example';
+reset.className = 'button button-subtle'; reset.textContent = 'Reset scenario';
 document.querySelector('.action-row').prepend(reset);
 
 // The selected starting date stays in the scenario record; it is not a visible field.
@@ -81,7 +81,38 @@ function updateSpouse() {
   document.querySelector('.person-tabs').hidden = !active;
   if (!active) document.querySelector('[data-person-tab="client"]').click();
 }
+const placeholder = document.createElement('div');
+placeholder.className = 'results-card validation-state';
+aside.after(placeholder);
+
+function showInputErrors(message) {
+  const fields = [...aside.querySelectorAll('[data-input]')];
+  const messages = [];
+  for (const line of message.split('\n')) {
+    if (line === 'Invalid inputs:') continue;
+    const [path, detail] = line.split(': ', 2);
+    const input = fields.find(field => field.dataset.input.replace('.accounts.', '.') === path);
+    if (!input || !detail) { messages.push(line); continue; }
+    const note = document.createElement('span');
+    note.className = 'field-error';
+    note.id = 'error-' + path;
+    note.textContent = detail;
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', note.id);
+    input.closest('label').after(note);
+    messages.push((input.getAttribute('aria-label') || 'Withdrawal order') + ': ' + detail);
+  }
+  return messages.join('\n');
+}
+
 function invalidate() {
+  aside.querySelectorAll('.field-error').forEach(note => note.remove());
+  aside.querySelectorAll('[aria-invalid]').forEach(input => {
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+  });
+  placeholder.hidden = false;
+  placeholder.textContent = 'Updating projection…';
   version++; clearTimeout(timer); controller?.abort();
   validVersion = -1;
   updatePDFButtons();
@@ -134,6 +165,7 @@ async function recalculate() {
       document.querySelector(selector).replaceWith(incoming.querySelector(selector));
     });
     if (open) document.querySelector('.annual-toggle').click();
+    placeholder.hidden = true;
     initCharts();
     status.textContent = 'Up to date · changes calculate automatically';
     validVersion = requestedVersion;
@@ -141,7 +173,8 @@ async function recalculate() {
     errors.hidden = true;
   } catch (error) {
     if (error.name === 'AbortError' || requestedVersion !== version) return;
-    errors.textContent = error instanceof TypeError ? 'Cannot reach Python. Keep the terminal running and try changing a field again.' : error.message;
+    errors.textContent = error instanceof TypeError ? 'Cannot reach Python. Keep the terminal running and try changing a field again.' : showInputErrors(error.message);
+    placeholder.textContent = errors.textContent;
     errors.style.whiteSpace = 'pre-line'; errors.hidden = false;
     status.textContent = 'Check your inputs';
   }

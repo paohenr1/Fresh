@@ -1204,9 +1204,7 @@ tbody tr:nth-child(even) {
     margin-bottom: 0;
     order: 2;
   }
-  .actions-note {
-    display: none;
-  }
+
   .planner-layout {
     grid-template-columns: 280px minmax(0, 1fr);
     gap: 18px;
@@ -1578,9 +1576,9 @@ th {
   letter-spacing: 0;
 }
 .summary-note {
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.7;
-  color: #78877b;
+  color: #465e50;
   margin: 0 0 20px;
 }
 .hero-actions {
@@ -1607,4 +1605,28 @@ th {
 }
 .indexation-edit summary {
   overflow-wrap: anywhere;
+}
+
+.input-wrap input, .select-field select { font-size: 15px; }
+.field label, .select-field, .field-note, .chart-legend, .chart-note,
+.facts-grid dt, .facts-grid dd, .actions-note, .date-edit summary,
+.disclaimer-section p, .table-note, .method-note p, .privacy-note p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #465e50;
+}
+.actions-note { display: block; }
+.chart-legend, .hero-actions { flex-wrap: wrap; }
+.date-edit summary { min-height: 24px; text-decoration: underline; }
+.input-wrap input[readonly] { background: #f3f6f1; cursor: default; }
+table, th { font-size: 13px; }
+th { color: #405b40; }
+@media (max-width: 900px) {
+  .actions-note { width: 100%; text-align: left; }
+}
+@media (max-width: 700px) {
+  .planner-layout, .inputs-column { grid-template-columns: minmax(0, 1fr); }
+  .input-wrap input, .select-field select { font-size: 16px; }
+  .input-card, .two-fields > *, .input-wrap { min-width: 0; }
+  .header-inner { gap: 10px; }
 }

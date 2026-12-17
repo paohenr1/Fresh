@@ -8,3 +8,33 @@
 
 /* Keep financial values and supporting details comfortable to read. */
 .field label,.select-field{font-size:11px}.card-toggle small{font-size:11px}.field-note{font-size:11px}.facts-grid dt{font-size:10px}.facts-grid dd{font-size:11px}.metric-top>span{font-size:11px}.metric-detail{font-size:10px}.chart-note{font-size:10px}table{font-size:11px}th{font-size:10px}.disclaimer-section p{font-size:11px}
+
+.planner-layout > * { min-width: 0; }
+.field-error, .validation-state { color: #88371e; font-size: 14px; line-height: 1.5; }
+.field-error { display: block; margin-top: 6px; }
+.input-wrap:has([aria-invalid=true]) { border-color: #a5371b; }
+.validation-state { padding: 24px; white-space: pre-line; overflow-wrap: anywhere; }
+
+.input-wrap input, .select-field select { font-size: 15px; }
+.field label, .select-field, .field-note, .chart-legend, .chart-note,
+.facts-grid dt, .facts-grid dd, .actions-note, .date-edit summary,
+.disclaimer-section p, .table-note, .method-note p, .privacy-note p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #465e50;
+}
+.actions-note { display: block; }
+.chart-legend, .hero-actions { flex-wrap: wrap; }
+.date-edit summary { min-height: 24px; text-decoration: underline; }
+.input-wrap input[readonly] { background: #f3f6f1; cursor: default; }
+table, th { font-size: 13px; }
+th { color: #405b40; }
+@media (max-width: 900px) {
+  .actions-note { width: 100%; text-align: left; }
+}
+@media (max-width: 700px) {
+  .planner-layout, .inputs-column { grid-template-columns: minmax(0, 1fr); }
+  .input-wrap input, .select-field select { font-size: 16px; }
+  .input-card, .two-fields > *, .input-wrap { min-width: 0; }
+  .header-inner { gap: 10px; }
+}

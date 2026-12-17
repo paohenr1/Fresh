@@ -87,6 +87,13 @@ class InteractivePlannerTests(unittest.TestCase):
                 self.assertIn('indexation_percent', json.loads(body)['error'])
                 self.assertNotIn('projection', json.loads(body))
 
+    def test_negative_income_explains_how_to_recover(self):
+        data = deepcopy(self.inputs)
+        data['client']['income'] = -1
+        status, body = self.request(data)
+        self.assertEqual(status, 400)
+        self.assertIn('client.income: Enter $0 or more.', json.loads(body)['error'])
+
     def test_spouse_toggle_and_zero_indexation(self):
         data = deepcopy(self.inputs)
         data['spouse'] = None

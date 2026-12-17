@@ -158,8 +158,11 @@ export function validate(s: Scenario, now = scenarioDate(s)): ValidationErrors {
     max = Number.MAX_SAFE_INTEGER,
   ) => {
     if (!Number.isFinite(n) || n < min || n > max)
-      errors[key] =
-        `Enter a number from ${min.toLocaleString()} to ${max.toLocaleString()}.`;
+      errors[key] = max === Number.MAX_SAFE_INTEGER
+        ? n > max ? "Enter a smaller dollar amount." : "Enter $0 or more."
+        : !Number.isFinite(max)
+          ? `Enter ${min}% or more.`
+          : `Enter a number from ${min.toLocaleString()} to ${max.toLocaleString()}.`;
   };
   if (s.asOf !== undefined && !validDate(s.asOf))
     errors.asOf = "Invalid stored scenario start date.";

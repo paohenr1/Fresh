@@ -200,7 +200,7 @@ export default function App() {
         </span>
       </label>
       <details className="date-edit" key={`${personKey}-${key}`}>
-        <summary>Edit date</summary>
+        <summary>Edit {dateLabel.toLowerCase()}</summary>
         {personField(key, dateLabel, { type: "date" })}
       </details>
     </div>
@@ -292,7 +292,7 @@ export default function App() {
               </button>
             </div>
             <span className="actions-note">
-              A fresh copy of the scenario on your screen.
+              Starts with a fictional example. Edits are not saved automatically. Export the advisor PDF to keep a record.
             </span>
           </div>
         </section>
@@ -640,7 +640,7 @@ export default function App() {
                 <ul>
                   {Object.entries(errors).map(([key, error]) => (
                     <li key={key}>
-                      <strong>{key.replaceAll(".", " · ")}:</strong> {error}
+                      <strong>{key.replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll(".", " · ")}:</strong> {error}
                     </li>
                   ))}
                 </ul>

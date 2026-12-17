@@ -75,8 +75,13 @@ def validate(scenario: Scenario, as_of: date) -> None:
         if (isinstance(value, bool) or not isinstance(value, (int, float))
                 or not math.isfinite(value) or not minimum <= value <= maximum
                 or (integer and int(value) != value)):
-            errors.append(f"{key}: expected {'whole ' if integer else ''}number "
-                          f"between {minimum} and {maximum}")
+            if maximum == MAX_INPUT_AMOUNT:
+                message = "Enter a smaller dollar amount." if isinstance(value, (int, float)) and value > maximum else "Enter $0 or more."
+            elif math.isinf(maximum):
+                message = f"Enter {minimum}% or more."
+            else:
+                message = f"Enter a {'whole ' if integer else ''}number from {minimum} to {maximum}."
+            errors.append(f"{key}: {message}")
 
     if not isinstance(as_of, date):
         raise ValueError("as_of must be a date")
