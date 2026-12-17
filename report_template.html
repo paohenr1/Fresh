@@ -2,14 +2,12 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FRESH · Retirement planner</title><style>
 $css
-.date-edit{margin-top:5px;color:#78877b;font-size:10px}.date-edit summary{cursor:pointer;text-align:right}.date-edit[open]{border:1px solid #e3e9df;border-radius:6px;padding:9px}.date-edit .field{margin-top:10px;margin-bottom:0}.indexation-edit{margin-bottom:12px}.pension-note{margin-top:8px}
-.metrics-grid{grid-template-columns:repeat(5,minmax(150px,1fr));gap:0;border:1px solid #d4dce5;background:white;overflow-x:auto;margin-bottom:10px}.metric{border:0;border-left:1px solid #d4dce5;border-radius:0;padding:20px 8px;text-align:center}.metric:first-child{border-left:0}.metric-top{justify-content:center}.metric-top>span{color:#00365d;font-size:11px;min-height:32px}.metric-value{color:#00365d;font-size:clamp(18px,1.6vw,24px);font-weight:700;letter-spacing:0}.summary-note{font-size:13px;line-height:1.7;color:#465e50;margin:0 0 20px}.hero-actions{max-width:520px}.action-row{flex-wrap:wrap;justify-content:flex-end}.hero-actions .button{white-space:nowrap}@media(max-width:900px){.action-row{justify-content:flex-start}}
 /* Report-only adaptations. The original layout and responsive rules are above. */
 [hidden]{display:none!important}.input-wrap{margin-top:7px}.card-toggle[aria-expanded=true]>svg{transform:rotate(180deg)}.chart-canvas svg:focus-visible{outline:2px solid #8aaa71;outline-offset:3px}
 </style></head><body>
 <header class="site-header"><div class="header-inner"><a class="wordmark" href="#" aria-label="Fresh home"><span class="brand-icon">$leaf</span>fresh<span class="wordmark-dot">.</span></a><div class="header-divider"></div><span class="header-name">Retirement planner</span><span class="privacy-badge">$lock Private by design</span></div></header>
 <main class="page-shell">
-  <section class="hero"><div><p class="eyebrow"><span></span>A clearer tomorrow starts here</p><h1>Your future, <em>in perspective.</em></h1><p class="hero-copy">Turn today’s savings into a picture of tomorrow.<br class="desktop-break"> Explore your retirement, one simple scenario at a time.</p></div>
+  <section class="hero"><div><h1>Your future, <em>in perspective.</em></h1></div>
     <div class="hero-actions"><span class="live-note"><span></span>Saved scenario · starts $base_year</span><div class="action-row"><button class="button button-primary pdf-export" data-pdf="advisor" disabled>$download Export advisor PDF</button><button class="button button-primary pdf-export" data-pdf="client" disabled>$download Export client PDF</button></div><span class="actions-note">$actions_note</span></div>
   </section>
   <div class="planner-layout">

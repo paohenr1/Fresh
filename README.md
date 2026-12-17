@@ -13,9 +13,9 @@ You can set separate retirement ages, contributions, pensions, benefit start
 ages, indexation rates and investment returns, then export a client or advisor
 PDF.
 
-Calculations and PDF generation run on your device. Scenarios are not saved
-automatically: refreshing resets your edits, and sharing the website link does
-not share your scenario. Export an advisor PDF to retain all inputs and results.
+Calculations and PDF generation run on your device. Valid edits automatically
+save in this browser profile. Sharing the website link does not share your
+scenario. Use **Export & restore** to back up inputs or download reports.
 The example starts on October 8, 2026; its projection date does not advance
 automatically. See [using the planner and exporting results](docs/usage.md) for
 details, including setting the projection date in a local scenario.
@@ -52,7 +52,7 @@ python -m venv .venv
 ```
 
 Open `http://127.0.0.1:8765/` and keep the terminal running. After setup, you can
-also double-click `Start FRESH.cmd`. Edits are not saved automatically.
+also double-click `Start FRESH.cmd`. Valid edits save in your local user profile.
 
 To generate file exports:
 

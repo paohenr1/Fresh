@@ -127,7 +127,7 @@ def _chart(projection: Projection, scenario: Scenario, kind: str) -> str:
                ("Pension", "#c5ae7b", lambda r: r.pension),
                ("Investments", "#bbd4b1", lambda r: r.draw)])
     title = "Your savings over time" if kind == "balance" else "Funding your retirement"
-    # SVG coordinates match the original 720 × 280 chart exactly.
+    # SVG coordinates match the original 720 Ã— 280 chart exactly.
     width, height, left, right, top, bottom = 720, 280, 62, 18, 26, 36
     inner_width, inner_height = width - left - right, height - top - bottom
     maximum = max(1, *(max(sum(fn(r) for _, _, fn in series), r.need if kind == "income" else 0) for r in rows))
@@ -151,11 +151,18 @@ def _chart(projection: Projection, scenario: Scenario, kind: str) -> str:
         dash = ' stroke-dasharray="3 4"' if tick else ''
         shapes.append(f'<line x1="{left}" x2="{width-right}" y1="{y(amount)}" y2="{y(amount)}" stroke="#e9eeea"{dash}/>'
                       f'<text x="{left-12}" y="{y(amount)+4}" text-anchor="end" fill="#75877d" font-size="11" font-family="Arial,sans-serif">{compact(amount)}</text>')
+    legend = ''
     for index, (label, color, _) in enumerate(series):
+        pattern = f'{kind}-{index}'
+        shapes.append(f'<defs><pattern id="{pattern}" width="8" height="8" patternUnits="userSpaceOnUse" '
+                      f'patternTransform="rotate({index * 45})"><rect width="8" height="8" fill="{color}"/>'
+                      '<path d="M 0 0 V 8" stroke="white" stroke-opacity=".65" stroke-width="2"/></pattern></defs>')
+        legend += (f'<span><svg width="20" height="14" aria-hidden="true"><rect width="20" height="14" '
+                   f'fill="url(#{pattern})"/></svg>{label}</span>')
         # Upper and lower cumulative boundaries create each continuous filled band.
         upper = [f'{x(i)},{y(sum(fn(r) for _, _, fn in series[:index+1]))}' for i, r in enumerate(rows)]
         lower = [f'{x(i)},{y(sum(fn(r) for _, _, fn in series[:index]))}' for i, r in enumerate(rows)][::-1]
-        shapes.append(f'<polygon data-series="{label}" points="{" ".join(upper+lower)}" fill="{color}" opacity="0.96"/>')
+        shapes.append(f'<polygon data-series="{label}" points="{" ".join(upper+lower)}" fill="url(#{pattern})" opacity="0.96"/>')
     if kind == "income":
         points = " ".join(f"{x(i)},{y(r.need)}" for i, r in enumerate(rows))
         shapes.append(f'<polyline points="{points}" stroke="#a86b48" stroke-width="2.5" stroke-dasharray="6 4" fill="none"/>')
@@ -179,7 +186,6 @@ def _chart(projection: Projection, scenario: Scenario, kind: str) -> str:
     shapes.append('<line class="hover-line" x1="62" x2="62" y1="26" y2="244" stroke="#153f35" opacity="0.6" visibility="hidden"/>')
     hover_rows = [{"year": r.year, "values": [[label, _money(fn(r))] for label, _, fn in series] +
                    ([["Target", _money(r.need)]] if kind == "income" else [])} for r in rows]
-    legend = ''.join(f'<span><i style="background:{color}"></i>{label}</span>' for label, color, _ in series)
     if kind == "income":
         legend += '<span><i class="legend-target"></i>Target</span>'
     note = ("Balances after growth. Dashed markers show retirement years." if kind == "balance" else
@@ -222,7 +228,7 @@ def _sidebar(scenario: Scenario, as_of: date, interactive: bool = False) -> str:
 
     def indexation_editor(label: str, rate: float) -> str:
         """Collapse only presentation; the rate remains part of the scenario."""
-        suffix = f' · {rate}%/year' if rate != 0 else ''
+        suffix = f' · {rate}%/year'
         if not interactive:
             return field(label, rate, suffix="%")
         return (f'<details class="date-edit indexation-edit"><summary>Edit indexation{suffix}</summary>'
@@ -285,7 +291,7 @@ def _sidebar(scenario: Scenario, as_of: date, interactive: bool = False) -> str:
             card("02", "Savings &amp; contributions", "Accounts, today and tomorrow", ''.join(accounts)) +
             card("03", "Pension &amp; benefits", "Income alongside your savings", ''.join(benefits), False) +
             card("04", "Shared assumptions", "A consistent lens for your plan", shared) +
-            f'<div class="privacy-note">{_icon("shield",18)}<p><strong>Your numbers stay yours.</strong>{"Calculations run in Python on this computer. Export an advisor PDF to keep a record of your inputs and results." if interactive else "Saved report. For editable inputs, run python app.py from the project folder and open the address it prints."}</p></div>')
+            f'<div class="privacy-note">{_icon("shield",18)}<p><strong>Your numbers stay yours.</strong>{"Calculations run in Python on this computer. Backups contain financial data. Keep them private." if interactive else "Saved report. For editable inputs, run python app.py from the project folder and open the address it prints."}</p></div>')
 
 
 def _annual_html(projection: Projection, scenario: Scenario, basis: str) -> str:
@@ -349,8 +355,8 @@ def render_html(projection: Projection, scenario: Scenario, live_inputs: dict | 
         ("Pension", "Retirement-year payment, increased by each person’s pension indexation rate"),
     ]
     gap = projection.first_shortfall
-    detail = (f'Your first unfunded year is <strong>{gap.year}</strong>, with a gap of {_money(gap.shortage)}.' if gap else
-              f'Your savings and income cover all <strong>{projection.retirement_years_count} retirement years</strong> in this illustration.')
+    detail = (f'Projected gap of {_money(gap.shortage)} in that year.' if gap else
+              f'Projected balance at plan end: {_money(projection.final_balance)} before tax.')
     root = Path(__file__).parent
     template = Template((root / "report_template.html").read_text(encoding="utf-8"))
     html = template.substitute(
@@ -360,15 +366,14 @@ def render_html(projection: Projection, scenario: Scenario, live_inputs: dict | 
         sidebar=_sidebar(scenario, projection.as_of, live_inputs is not None), verdict_class="verdict-shortfall" if gap else "",
         verdict_icon=_icon("alert" if gap else "check",23),
         verdict_label="Shortfall in this scenario" if gap else "On track in this scenario",
-        verdict_heading="A gap worth planning for." if gap else "Room to look ahead.", verdict_detail=detail,
+        verdict_heading=f"First shortfall in {gap.year}" if gap else f"All {projection.retirement_years_count} retirement years covered", verdict_detail=detail,
         metrics=metrics_html, household="Two-person household" if scenario.spouse else "Your individual plan",
         facts=''.join(f'<div><dt>{escape(k)}</dt><dd>{escape(v)}</dd></div>' for k, v in facts),
         balance_chart=_chart(projection, scenario, "balance"), income_chart=_chart(projection, scenario, "income"),
         nominal_table=_annual_html(projection, scenario, "nominal_cad"), real_table=_annual_html(projection, scenario, "today_cad"),
         base_year=projection.start_year,
         actions_note=("PDF export is available in the editable planner." if live_inputs is None else
-                      ("Starts with a fictional example. " if live_inputs == json.loads((root / "examples/fictional.json").read_text(encoding="utf-8")) else "Loaded scenario. ")
-                      + "Edits are not saved automatically. Export the advisor PDF to keep a record."),
+                      "Loading scenario…"),
         live_script=_live_script(live_inputs),
     )
     return html

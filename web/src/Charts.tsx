@@ -83,9 +83,11 @@ export function Chart({
         <span className="micro">CAD · nominal dollars</span>
       </div>
       <div className="chart-legend">
-        {series.map((s) => (
+        {series.map((s, index) => (
           <span key={s.label}>
-            <i style={{ background: s.color }} />
+            <svg width="20" height="14" aria-hidden="true">
+              <rect width="20" height="14" fill={`url(#${kind}-${index})`} />
+            </svg>
             {s.label}
           </span>
         ))}
@@ -145,11 +147,20 @@ export function Chart({
               </text>
             </g>
           ))}
-          {paths.map((s) => (
+          <defs>
+            {series.map((s, index) => (
+              <pattern key={s.label} id={`${kind}-${index}`} width="8" height="8"
+                patternUnits="userSpaceOnUse" patternTransform={`rotate(${index * 45})`}>
+                <rect width="8" height="8" fill={s.color} />
+                <path d="M 0 0 V 8" stroke="white" strokeOpacity=".65" strokeWidth="2" />
+              </pattern>
+            ))}
+          </defs>
+          {paths.map((s, index) => (
             <polygon
               key={s.label}
               points={s.points}
-              fill={s.color}
+              fill={`url(#${kind}-${index})`}
               opacity="0.96"
             />
           ))}
